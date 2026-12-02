@@ -1081,6 +1081,7 @@ pub fn insert_message_in_tx(
   msg : NewMessage,
   deliver_to : Array[String] = [],
   suggestion : Option[String] = None,
+  request_prompt_suggestion : Bool = false,
 ) -> Result[(Int64, Bool), sql_db::SqlError] {
   let tid_j = sql_db::int64_to_json(msg.thread)
   let explicit_ts : Option[String] = match msg.ts {
@@ -1122,8 +1123,8 @@ pub fn insert_message_in_tx(
   }
   let (eff_card, eff_options) = complement_card_options(msg.card, msg.options)
   match t.run(
-    "INSERT INTO entries (thread, n, kind, ts, author_kind, author, agent_identity, text, attachments, quotes, declared, at, client, options, card, proposal, prompt_suggestion)" +
-    " VALUES (?1, ?2, 'message', ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+    "INSERT INTO entries (thread, n, kind, ts, author_kind, author, agent_identity, text, attachments, quotes, declared, at, client, options, card, proposal, prompt_suggestion, request_prompt_suggestion)" +
+    " VALUES (?1, ?2, 'message', ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
     [
       tid_j,
       sql_db::int64_to_json(next_n),
@@ -1141,6 +1142,7 @@ pub fn insert_message_in_tx(
       opt_str_to_json(eff_card),
       opt_str_to_json(msg.proposal),
       opt_str_to_json(suggestion),
+      if request_prompt_suggestion { base_codec::json_int(1) } else { base_codec::json_null() },
     ],
   ) {
     Ok(_) => ()
@@ -1162,14 +1164,25 @@ pub fn insert_message_in_tx(
   Ok((next_n, true))
 }
 
+pub fn Store::prompt_suggestion_request(self : Store, thread : Int64) -> Option[Int64] {
+  match self.db.first(
+    "SELECT n, request_prompt_suggestion FROM entries WHERE thread = ?1 AND kind = 'message' AND author_kind = 'person' ORDER BY n DESC LIMIT 1",
+    [sql_db::int64_to_json(thread)],
+  ) {
+    Ok(Some(row)) if row_i64(row, "request_prompt_suggestion") == 1L => row_i64_opt(row, "n")
+    _ => None
+  }
+}
+
 pub fn Store::insert_message(
   self : Store,
   msg : NewMessage,
   deliver_to : Array[String] = [],
   suggestion : Option[String] = None,
+  request_prompt_suggestion : Bool = false,
 ) -> Result[(Int64, Bool), sql_db::SqlError] {
   with_write_tx(self.db, "st_insert_message", fn(t : sql_db::Db) -> Result[(Int64, Bool), sql_db::SqlError] {
-    insert_message_in_tx(t, msg, deliver_to=deliver_to, suggestion=suggestion)
+    insert_message_in_tx(t, msg, deliver_to=deliver_to, suggestion=suggestion, request_prompt_suggestion=request_prompt_suggestion)
   })
 }
 

@@ -775,6 +775,15 @@ test("`--serve` as its golden answers: framing, viewer gating, local reads, batc
       ))!;
       assert.equal(cardClose409.head.status, 409);
 
+      // The station route stores the device's opt-in together with the message.
+      const messagesPath = `/admin/api/threads/${fix.thread}/messages`;
+      const optedIn = srv.request(20, { method: "POST", path: messagesPath, headers: BASE_HEADERS },
+        JSON.stringify({ text: "What is next?", requestPromptSuggestion: true }));
+      const routed = await srv.nextMessage(m => typeof m.fallback === "number" && m.head?.path === messagesPath);
+      assert.equal(JSON.parse(routed.body).requestPromptSuggestion, true);
+      srv.tell({ answered: routed.fallback, status: 200, headers: {}, text: '{"n":8}' });
+      assert.equal((await optedIn)!.head.status, 200);
+
       const sayP = srv.request(
         20,
         {

@@ -53,6 +53,7 @@ function outgoing(inner: Inner, station: string, text: string, attachments: unkn
   // And how far it has gone already: its card goes on from there.
   uploads = uploads.map((u) => ({ ...u, ...inner.composers.sentOf(u.id) }));
   const message: J = { text: refs.expand(inner.data, station, text), attachments, quotes, queued: true, ...(uploads.length ? { uploads } : {}), idem: hex(key) };
+  if (prefs.promptSuggestionsOn(inner.data)) message.requestPromptSuggestion = true;
   const from = client ?? prefs.sentFrom(inner.data);
   if (from !== null && from !== "") message.client = from;
   return message;
@@ -219,7 +220,7 @@ export class ViewCalls {
           entry = this.#local.outboxGet(station, thread, id)!;
         }
         this.#local.outboxDelivering(station, thread, id);
-        return yield* this.#inner.stations.post(station, thread, sentAs(entry), ctx, typeof entry.idem === "string" ? entry.idem : undefined);
+        return yield* this.#inner.stations.post(station, thread, sentAs(entry, this.#inner.data), ctx, typeof entry.idem === "string" ? entry.idem : undefined);
       }));
       // Aimed meanwhile at the chat's copy on the station it went to (views/moved.ts): what came of it said there; one
       // its station answered so sent there, never shown failed.

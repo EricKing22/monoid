@@ -1754,7 +1754,8 @@ pub fn WholeApi::new(
         None
       }
       let msg = new_message(tid, "person", req.viewer.email, now_ms, text=Some(text), attachments=att_json_str, quotes=quotes_json_str, client=client_opt)
-      match st.insert_message(msg, deliver_to=recipients) {
+      let request_prompt_suggestion = station_common::json_bool_field(body, "requestPromptSuggestion") == Some(true)
+      match st.insert_message(msg, deliver_to=recipients, request_prompt_suggestion=request_prompt_suggestion) {
         Ok((n, fresh)) => {
           // Count non-archived recipients woken by the in-process sessions host (`on_admin_http_success`)
           // without double-posting into the legacy shadow `agents.hub` actor table.

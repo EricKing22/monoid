@@ -824,7 +824,7 @@ export const routes = (tools: Tools): Route[] => {
           // Which app sent it ("android 0.1.1123"): for its agent, never shown. Older apps say nothing.
           const client = typeof i.client === "string" ? chars([...i.client.trim()].filter((c) => !/\p{Cc}/u.test(c)).join(""), 80) : "";
           const kept = await keep(files, thumbsDir(a.hub.config().dataDir));
-          const n = say(a.hub, t.id, r.viewer.email, said, kept, quotes, client === "" ? null : client);
+          const n = say(a.hub, t.id, r.viewer.email, said, kept, quotes, client === "" ? null : client, undefined, i.requestPromptSuggestion === true);
           // Copied to the Slack and Feishu threads of the chat its sender picked: after the answer,
           // not waited on.
           const ccTo = Array.isArray(i.cc) ? i.cc.filter((x: unknown): x is number => typeof x === "number") : [];

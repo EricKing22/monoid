@@ -93,6 +93,7 @@ export type SessionStore = {
   /// What it is told once of its chat having moved here from a station retired (store.ts `untoldMovedNote`).
   untoldMovedNote?(key: string): string | null;
   markMovedNoteTold?(key: string): void;
+  promptSuggestionRequest(thread: number): number | null;
   heardThreads(key: string, threads: number[]): Set<number> | number[];
   deferredFiles?(thread: number, ns: readonly number[]): Map<number, { id: string; name: string; size: number; url: string | null }[]>;
   postsAfter(key: string, messages: readonly { thread: number; n: number }[]): (string | null)[];
@@ -689,7 +690,13 @@ export async function formatDelivery(deps: SessionDeps, key: string, said: any[]
       for (const [n, files] of store.deferredFiles(tid, ns)) deferred.set(`${tid}:${n}`, files);
     }
   }
-  let text = formatInbound(said, newThreads, names, selves, posts, cards, key, deferred);
+  const requested = new Map<number, number | null>();
+  for (const p of fromChat) {
+    if (p.surface === STILLFAIL_SURFACE && p.message.authorKind === "person" && !requested.has(p.message.thread)) {
+      requested.set(p.message.thread, store.promptSuggestionRequest(p.message.thread));
+    }
+  }
+  let text = formatInbound(said, newThreads, names, selves, posts, cards, key, deferred, requested);
   if (deps.sessionSkills) {
     const humanTexts = said
       .filter((m) => m.message?.authorKind === "person" && typeof m.message?.text === "string")

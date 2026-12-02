@@ -218,15 +218,29 @@ for (const runtime of ["codex", "claude", "agy"] as const) {
   test(runtime + " chat replies keep a next prompt separate from the message", async (t) => {
     const r = new Rig();
     t.after(() => r.close());
+    const driver = runtime === "agy" ? new FakeDriver(runtime) : r[runtime];
     if (runtime === "agy") {
       await r.hub.shutdown();
       r.edit((raw) => raw.profiles.push({ id: "ag", runtime, home: "homes/ag", access: { kind: "subscription" }, models: ["gemini-4-neon"] }));
-      r.hub = r.newHub({ chats: () => undefined, drivers: [new FakeDriver(runtime)] });
+      r.hub = r.newHub({ chats: () => undefined, drivers: [driver] });
     }
     const [key, thread] = await newSession(r.hub, { ...web(), runtime });
     sayIn(r.hub, thread.id, "ada@x.com", "check the list");
     await settle();
     const to = "CHAT/" + thread.threadTs;
+    const prompt = () => [...driver.last().prompts, ...driver.last().steers].at(-1)!;
+    const optedIn = /For this reply only:.*chat_post's suggestion/;
+    const lastSuggestion = () => {
+      const { n } = r.said(thread.id).at(-1)!;
+      return r.store.entriesBetween(thread.id, n, n)[0]?.suggestion;
+    };
+    assert.doesNotMatch(prompt(), optedIn);
+    await r.call(key, "chat_post", { to, text: "Checked.", suggestion: "Unrequested" });
+    assert.equal(lastSuggestion(), undefined);
+    sayIn(r.hub, thread.id, "ada@x.com", "continue with suggestions", [], [], null, undefined, true);
+    await settle();
+    assert.match(prompt(), optedIn);
+    driver.last().reads();
     for (const suggestion of ["  Show the list  ", "two\nlines", "x".repeat(161)]) {
       await r.call(key, "chat_post", { to, text: "Checked.", suggestion });
       const { n } = r.said(thread.id).at(-1)!;
@@ -234,6 +248,13 @@ for (const runtime of ["codex", "claude", "agy"] as const) {
       assert.equal(entry?.text, "Checked.");
       assert.equal(entry?.suggestion, suggestion.startsWith("  ") ? "Show the list" : undefined);
     }
+    sayIn(r.hub, thread.id, "ada@x.com", "continue without suggestions");
+    await settle();
+    assert.doesNotMatch(prompt(), optedIn);
+    driver.last().reads();
+    await r.call(key, "chat_post", { to, text: "Done.", suggestion: "Stale" });
+    assert.equal(r.said(thread.id).at(-1)!.text, "Done.");
+    assert.equal(lastSuggestion(), undefined);
   });
 }
 

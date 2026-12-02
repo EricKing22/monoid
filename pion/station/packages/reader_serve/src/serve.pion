@@ -2470,7 +2470,8 @@ fn ServeRunner::prepare_say(
       Some(_) => true
     }
   }
-  if is_listed("attachments") || is_listed("cc") {
+  // The station route records the opt-in with the message in its insert transaction.
+  if is_listed("attachments") || is_listed("cc") || builders_core::json_get_last(input, "requestPromptSuggestion") is Some(base_codec::Json::Bool(true)) {
     return Ok(SayPrep::Fallback)
   }
   let js = if body.length() == 0 {

@@ -6,6 +6,7 @@
 // the network: the calls that change it answer as their station has it, the views show it meanwhile.
 // At most 32 confirmed restores also stay as quiet guards against older removal events arriving late; they have no
 // overlay, are reconciled by their own chat on a tell or reconnect, and are discarded as newer guards take their place.
+import { promptSuggestionsOn } from "../prefs.ts";
 import type { Data } from "../data.ts";
 import { join, SEP } from "../data.ts";
 import type { AccountDb } from "../db/account.ts";
@@ -373,7 +374,7 @@ export class Local {
     chat.queue = [];
     this.#savePending(key);
     this.onMade(chat.station, key);
-    const sends = queue.map((m) => [String(m.id ?? ""), sentAs(m)] as [string, J]);
+    const sends = queue.map((m) => [String(m.id ?? ""), sentAs(m, this.#data)] as [string, J]);
     if (queue.length > 0) this.#outboxPut(chat.station, thread, [...this.outbox(chat.station, thread), ...queue]);
     this.#changed({ kind: "pending", key });
     this.#changed({ kind: "outbox", station: chat.station, thread });
@@ -525,7 +526,7 @@ export class Local {
     const queue = this.#firsts.get(k)?.queue ?? [];
     this.#firsts.delete(k);
     this.#saveFirst(k);
-    const sends = queue.map((m) => [String(m.id ?? ""), sentAs(m)] as [string, J]);
+    const sends = queue.map((m) => [String(m.id ?? ""), sentAs(m, this.#data)] as [string, J]);
     if (queue.length > 0) this.#outboxPut(station, thread, [...this.outbox(station, thread), ...queue]);
     this.#changed({ kind: "first", station, key });
     this.#changed({ kind: "outbox", station, thread });
@@ -1167,8 +1168,9 @@ export class Local {
 const EMPTY_NUM_MAP: ReadonlyMap<string, number> = new Map();
 
 /// What an outbox entry sends to its station: its words, files and quotes, and the app it was sent from if said.
-export function sentAs(entry: J): J {
+export function sentAs(entry: J, data: Data): J {
   const message: J = { text: entry.text ?? null, attachments: entry.attachments ?? null, quotes: entry.quotes ?? null };
+  if (entry.requestPromptSuggestion === true && promptSuggestionsOn(data)) message.requestPromptSuggestion = true;
   if (typeof entry.client === "string") message.client = entry.client;
   if (Array.isArray(entry.cc) && entry.cc.length > 0) message.cc = entry.cc;
   return message;

@@ -6,11 +6,12 @@ import { test } from "node:test";
 import * as brand from "../src/brand.ts";
 import type { Data } from "../src/data.ts";
 import * as prefs from "../src/prefs.ts";
+import { sentAs } from "../src/views/local.ts";
 import type { Core } from "../src/core.ts";
 import { experimentalItemsOf, experimentalOf, featureEnabled, FEATURES, featuresOf, type FeatureSpec, stationFeatureIds } from "../src/features.ts";
 import type { FakeHost } from "../src/testing.ts";
 import { apply, call, subscribe, v } from "./helpers.ts";
-import { started } from "./station-fixture.ts";
+import { started, stationReplies } from "./station-fixture.ts";
 
 // deno-lint-ignore no-explicit-any
 type J = any;
@@ -137,4 +138,35 @@ test("switches_of_features_gone_are_let_go_as_the_prefs_are_next_written", () =>
   kept = { experimental: { graduated: true } };
   prefs.set(data, { motion: "reduce" }, false, 0);
   assert.equal("experimental" in kept, false);
+});
+
+test("only opted-in sends request a suggestion, including queued messages after a settings change", () => {
+  let enabled = false;
+  const data = { get: () => ({ experimental: { promptSuggestions: enabled } }) } as unknown as Data;
+  const sent = { text: "Show the list", requestPromptSuggestion: true };
+  assert.equal(sentAs(sent, data).requestPromptSuggestion, undefined);
+  enabled = true;
+  assert.equal(sentAs(sent, data).requestPromptSuggestion, true);
+  assert.equal(sentAs({ text: sent.text }, data).requestPromptSuggestion, undefined);
+  enabled = false;
+  assert.equal(sentAs(sent, data).requestPromptSuggestion, undefined);
+});
+
+test("sending a chat follows the device's current prediction setting on the wire", async (t) => {
+  const { host, core } = await started();
+  t.after(() => core.close());
+  const ui = core.connect();
+  const requests: unknown[] = [];
+  stationReplies(host, req => {
+    if (req.method !== "POST" || !req.url.endsWith("/threads/7/messages")) return undefined;
+    assert.ok(req.body);
+    requests.push(JSON.parse(new TextDecoder().decode(req.body)).requestPromptSuggestion);
+    return { n: requests.length };
+  });
+  for (const [i, enabled] of [false, true, false].entries()) {
+    if (i > 0) await ask(host, core, ui, 50 + i, "prefs.set", { experimental: { promptSuggestions: enabled } });
+    const result = await ask(host, core, ui, 60 + i, "chat.send", { station: "ws/st", thread: 7, text: "Check the list" });
+    assert.ok("ok" in result);
+  }
+  assert.deepEqual(requests, [undefined, true, undefined]);
 });

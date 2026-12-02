@@ -168,6 +168,7 @@ CREATE TABLE IF NOT EXISTS entries (
   options TEXT,
   card TEXT,
   prompt_suggestion TEXT,
+  request_prompt_suggestion INTEGER,
   proposal TEXT,
   PRIMARY KEY (thread, n)
 );
@@ -792,6 +793,7 @@ export function addThreadIndexes(db: DatabaseSync): void {
 /// add_client_column: the column a message's app came with (entries.client) and those after it, and the `merged` view
 /// made anew with them.
 export function addClientColumn(db: DatabaseSync): void {
+  if (!has(db, "entries", "request_prompt_suggestion")) db.exec("ALTER TABLE entries ADD COLUMN request_prompt_suggestion INTEGER");
   if (!has(db, "entries", "prompt_suggestion")) db.exec("ALTER TABLE entries ADD COLUMN prompt_suggestion TEXT");
   if (!has(db, "entries", "agent_identity")) db.exec("ALTER TABLE entries ADD COLUMN agent_identity TEXT");
   if (!has(db, "entries", "client")) db.exec("ALTER TABLE entries ADD COLUMN client TEXT");

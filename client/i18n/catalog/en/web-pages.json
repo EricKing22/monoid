@@ -2957,7 +2957,7 @@
   "web-pages.experimental.selectionIntent.title": "Poke",
   "web-pages.experimental.selectionIntent.description": "Show a “Poke” button beside Quote when selecting text in a chat; a lightweight model reads context and replies directly",
   "web-pages.experimental.promptSuggestions.title": "Next prompt suggestions",
-  "web-pages.experimental.promptSuggestions.description": "Show a suggested follow-up above the chat input. Tap it or press Tab or → to edit it before sending.",
+  "web-pages.experimental.promptSuggestions.description": "Ask the model for a next prompt when you send a message. This uses extra tokens. Tap the suggestion or press Tab or → to edit it before sending.",
   "web-pages.experimental.cmdQuote.title": "Hold ⌘/Ctrl to highlight & quote text",
   "web-pages.experimental.cmdQuote.description": "Hold ⌘ (Ctrl on Windows/Linux) and hover over message text to highlight and underline a sentence, then click to quote it into the composer",
   "web-pages.rowMenu.open": "Open",

@@ -3088,7 +3088,7 @@ pub fn WholeAgents::build_domain_handlers(
                 for u in units {
                   if u < 32 || u == 127 || u == 8232 || u == 8233 { valid = false }
                 }
-                if valid { Some(s) } else { None }
+                if valid && st.prompt_suggestion_request(tid) is Some(_) { Some(s) } else { None }
               }
               None => None
             }

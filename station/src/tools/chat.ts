@@ -34,7 +34,7 @@ export const CHAT_POST = {
         "type": "string",
         "description": "Send the held post with this id as written. Give only to, send and the turn's state."
       },
-      "suggestion": { "type": "string", "maxLength": 160, "description": "Monoid: one likely next prompt." },
+      "suggestion": { "type": "string", "maxLength": 160, "description": "Only when explicitly requested." },
       "reply_to": {
         "type": "string",
         "description": "Feishu: a message ts to answer in its thread."

@@ -400,8 +400,9 @@ export async function chatPost(hub: Hub, key: string, args: Args, held: Held = {
   const surface = existing?.thread.surface ?? hub.surface(connect);
   const chat = hub.chat(connect);
   const candidate = typeof args.suggestion === "string" ? args.suggestion.trim() : "";
-  const suggestion = surface === STILLFAIL_SURFACE && card === null && !wait &&
-    candidate.length > 0 && [...candidate].length <= 160 && !/[\u0000-\u001f\u007f\u2028\u2029]/u.test(candidate) ? candidate : undefined;
+  const request = existing !== null && surface === STILLFAIL_SURFACE && card === null && !wait &&
+    candidate.length > 0 && [...candidate].length <= 160 && !/[\u0000-\u001f\u007f\u2028\u2029]/u.test(candidate)
+    ? store.promptSuggestionRequest(existing.thread.id) : null;
   // Where it answers is the agent's: under a message it names, in that message's thread (Feishu alone has such threads
   // inside a conversation). One the conversation does not have is refused, not said elsewhere.
   if (replyTo !== null) {
@@ -481,7 +482,7 @@ export async function chatPost(hub: Hub, key: string, args: Args, held: Held = {
   checkQuestionTurn();
   let posted: string;
   // A chat's first post where it was relayed goes into the station's first message there (relay.ts).
-  const opening = existing !== null && suggestion === undefined && card === null && files.length === 0 && replyTo === null ? await intoOpening(hub, key, chat, existing.thread, text, checkQuestionTurn) : null;
+  const opening = existing !== null && request === null && card === null && files.length === 0 && replyTo === null ? await intoOpening(hub, key, chat, existing.thread, text, checkQuestionTurn) : null;
   let n: number;
   let thread: SessionThread;
   let joinedNew = false;
@@ -566,6 +567,8 @@ export async function chatPost(hub: Hub, key: string, args: Args, held: Held = {
         text = kept;
       }
     } else posted = await chat.post(here, text, files, shown);
+    // Another device can send a new message while the reply or its files are being posted.
+    const suggestion = request !== null && store.promptSuggestionRequest(thread.thread.id) === request ? candidate : undefined;
     [n] = store.insertMessage({ thread: thread.thread.id, ts: posted, authorKind: "agent", author: key, text, attachments: files, declared, card, agentIdentity: identity, suggestion });
   }
   const offered = card !== null ? `${cardSaid(card)} Card message ts: ${posted}.` : "";

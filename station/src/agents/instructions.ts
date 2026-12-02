@@ -264,7 +264,6 @@ Messages:
 
 Answering:
 - Only chat_post reaches people; your ordinary output reaches nobody. chat_post to=<the message's thread>.
-- On a final reply to a Monoid chat, use suggestion for one likely next prompt in the person's language and voice. Omit it on progress posts and cards.
 - A subagent you start says nothing itself: it hands its result back to you, and you post what people need. Never have one post to the chat, end the turn, write to another chat's agent or write to Slack.
 - Give the chat a title (a few words) with your first post once its topic is clear: what the whole chat is for, never the step you are on.${projects ? PROJECTS_BLOCK : ""}
 - Post the answer, results and questions; when a request or change will take more than a couple of minutes, reply briefly first with the cause and plan rather than staying silent until the end, and post brief progress updates during long multi-step waits.
@@ -476,7 +475,7 @@ function timeAttr(m: MessageRow, surface: string): string {
 
 /// Messages handed to a session, each with its source and sender, and a hint where a thread is new to it.
 /// `posts`: the agent's first post in a message's thread made after it (by ts), said as its `before`.
-export function formatInbound(messages: PendingMessage[], newThreads: Set<number>, names: Map<string, string>, selves: Map<string, string>, posts: Map<PendingMessage, string> = new Map(), cards: Map<PendingMessage, { ended: Pick<MessageRow, "author" | "ts">; current: Pick<MessageRow, "ts"> | null; special: string | null }> = new Map(), selfKey = "", deferred: Map<string, InboundFile[]> = new Map()): string {
+export function formatInbound(messages: PendingMessage[], newThreads: Set<number>, names: Map<string, string>, selves: Map<string, string>, posts: Map<PendingMessage, string> = new Map(), cards: Map<PendingMessage, { ended: Pick<MessageRow, "author" | "ts">; current: Pick<MessageRow, "ts"> | null; special: string | null }> = new Map(), selfKey = "", deferred: Map<string, InboundFile[]> = new Map(), promptRequests: Map<number, number | null> = new Map()): string {
   const lines: string[] = [];
   const hinted = new Set<number>();
   for (const p of messages) {
@@ -497,6 +496,9 @@ export function formatInbound(messages: PendingMessage[], newThreads: Set<number
     const sentBefore = post !== undefined ? ` before="${escapeAttr(post)}"` : "";
     const unfetched = deferred.get(`${m.thread}:${m.n}`) ?? [];
     lines.push(`<message via="${via(p.surface)}" connect="${escapeAttr(p.connect)}"${you} thread="${address}"${timeAttr(m, p.surface)} from="${escapeAttr(from)}"${agent ? " bot" : ""}${clientAttr(m)} ts="${m.ts}"${sentBefore}>\n${messageForAgent(m, unfetched, address)}\n</message>`);
+    if (p.surface === STILLFAIL_SURFACE && m.authorKind === "person" && m.apart !== true && promptRequests.get(m.thread) === m.n) {
+      lines.push("For this reply only: if there is a natural next message, include it in the final chat_post's suggestion in the person's language. Omit it on cards and progress posts.");
+    }
     const change = cards.get(p);
     if (change !== undefined) {
       const whose = change.ended.author === selfKey ? "Your card" : "A card";

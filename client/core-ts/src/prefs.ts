@@ -3,7 +3,7 @@
 import * as brand from "./brand.ts";
 import * as fonts from "./fonts.ts";
 import { conform } from "./conform.ts";
-import { experimentalItemsOf, experimentalOf, featuresOf, isExperimentalFeature } from "./features.ts";
+import { experimentalItemsOf, experimentalOf, featureEnabled, featuresOf, isExperimentalFeature } from "./features.ts";
 import { railView } from "./rail.ts";
 import type { Data } from "./data.ts";
 import { CoreError } from "./error.ts";
@@ -633,6 +633,10 @@ function deviceSaid(data: Data, field: string): string | null {
   const d = kept(data).device;
   const v = isObject(d) ? d[field] : undefined;
   return typeof v === "string" && v !== "" ? v : null;
+}
+
+export function promptSuggestionsOn(data: Data): boolean {
+  return featureEnabled("promptSuggestions", kept(data), brand.isTestChannel());
 }
 
 /// The app a message is sent from ("web 0.1.1150 (phone)"); none until told.

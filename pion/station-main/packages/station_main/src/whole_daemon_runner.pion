@@ -665,6 +665,7 @@ pub fn format_message_envelope(
   ts : String,
   text : String,
   is_internal~ : Bool = false,
+  request_prompt_suggestion~ : Bool = false,
 ) -> String {
   if is_internal {
     return text
@@ -683,6 +684,9 @@ pub fn format_message_envelope(
   sb.write_string("\">\n")
   sb.write_string(text)
   sb.write_string("\n</message>")
+  if request_prompt_suggestion {
+    sb.write_string("\nFor this reply only: if there is a natural next message, include it in the final chat_post's suggestion in the person's language. Omit it on cards and progress posts.")
+  }
   sb.to_string()
 }
 

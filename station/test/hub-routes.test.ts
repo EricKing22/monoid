@@ -287,6 +287,7 @@ test("uploads wait in the station's uploads, a message takes them into its chat 
       attachments: [{ path: up.path, name: "a_.png", width: 10, height: 20, size: 3 }],
       quotes: [{ text: "earlier", ts: "1.2", role: "agent", file: "a_.png" }, { text: "  " }],
       client: " web\u0007 1.0 ",
+      requestPromptSuggestion: true,
     };
     const [sent, said] = await r.ask("POST", `/threads/${id}/messages`, send);
     assert.equal(sent, 200);
@@ -301,6 +302,7 @@ test("uploads wait in the station's uploads, a message takes them into its chat 
     await settle();
     await until("its turn starts", () => r.claude.count() === 1 && r.claude.last().prompts.length === 1);
     assert.match(r.claude.last().prompts[0]!, /look/);
+    assert.match(r.claude.last().prompts[0]!, /For this reply only:.*suggestion/);
     // Sent again (a retry): the file has moved already, and is found where it went.
     const [again] = await r.ask("POST", `/threads/${id}/messages`, send);
     assert.equal(again, 200);

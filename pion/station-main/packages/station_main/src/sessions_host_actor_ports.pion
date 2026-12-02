@@ -192,7 +192,7 @@ fn build_actor_dispatch_ports(
           }
         }
         let rows = match sdb.db.all(
-          "SELECT d.thread AS thread, d.n AS n, t.surface AS surface, t.channel AS channel, t.thread_ts AS thread_ts, ts.connect AS connect, e.ts AS ts, e.author_kind AS author_kind, e.author AS author, e.text AS text FROM deliveries d JOIN entries e ON e.thread = d.thread AND e.n = d.n JOIN threads t ON t.id = d.thread LEFT JOIN thread_sessions ts ON ts.thread = d.thread AND ts.session = d.session WHERE d.session = ?1 AND d.delivered_at IS NULL ORDER BY d.thread, d.n LIMIT 128",
+          "SELECT d.thread AS thread, d.n AS n, t.surface AS surface, t.channel AS channel, t.thread_ts AS thread_ts, ts.connect AS connect, e.ts AS ts, e.author_kind AS author_kind, e.author AS author, e.text AS text, e.request_prompt_suggestion AS request_prompt_suggestion FROM deliveries d JOIN entries e ON e.thread = d.thread AND e.n = d.n JOIN threads t ON t.id = d.thread LEFT JOIN thread_sessions ts ON ts.thread = d.thread AND ts.session = d.session WHERE d.session = ?1 AND d.delivered_at IS NULL ORDER BY d.thread, d.n LIMIT 128",
           [base_codec::json_str(actor_key)],
         ) {
           Ok(r) => r
@@ -254,7 +254,12 @@ fn build_actor_dispatch_ports(
           if i > 0 {
             sb.write_string("\n\n")
           }
-          sb.write_string(format_message_envelope(via, taddr, author, mts, text))
+          let opted_in = match r.get("request_prompt_suggestion") {
+            Some(base_codec::Json::Num(v, _)) => v == 1.0
+            _ => false
+          }
+          let request = opted_in && ak == "person" && surf == station_store::STILLFAIL_SURFACE && sdb.prompt_suggestion_request(tid) == Some(n)
+          sb.write_string(format_message_envelope(via, taddr, author, mts, text, request_prompt_suggestion=request))
           let person_j = if ak == "person" && author.length() > 0 {
             base_codec::json_str(author)
           } else {

@@ -33,6 +33,7 @@ export function entryJson(e: EntryRow): Record<string, Json> {
   v.at = e.at;
   if (e.letter !== undefined) v.letter = e.letter;
   if (e.change !== undefined) v.change = e.change;
+  if (e.requestPromptSuggestion === true) v.requestPromptSuggestion = true;
   if (e.suggestion !== undefined) v.suggestion = e.suggestion;
   if (e.proposal !== undefined) v.proposal = e.proposal;
   return v;
@@ -49,6 +50,7 @@ export function archivedEntry(e: Json): EntryRow {
     authorKind: authorKind(e.authorKind), author: e.author, text: e.text ?? null, attachments: (e.attachments ?? []).map(attachment),
     quotes: (e.quotes ?? []).map(quote), declared: e.declared ?? null, client: e.client ?? null, profile: e.profile ?? null, runtime: e.runtime ?? null,
     options: some(e.options), card: some(e.card), at: e.at,
+    ...(e.authorKind === "person" && e.requestPromptSuggestion === true ? { requestPromptSuggestion: true } : {}),
     ...(typeof e.suggestion === "string" ? { suggestion: e.suggestion } : {}),
     ...withLetter(e.letter), ...withChange(e.change), ...withProposal(e.proposal),
   };

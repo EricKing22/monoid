@@ -3485,6 +3485,12 @@ export class Store {
     return searchChats(this.db, ws, home, limit, query, (id) => this.#lastSaid(id), undefined, filter);
   }
 
+  /// Only the latest person's message can request a prediction for its reply (entries_people_by_n).
+  promptSuggestionRequest(thread: number): number | null {
+    const row = this.#one("SELECT n, request_prompt_suggestion FROM entries WHERE thread = ? AND kind = 'message' AND author_kind = 'person' ORDER BY n DESC LIMIT 1", thread);
+    return row?.request_prompt_suggestion === 1 ? row.n : null;
+  }
+
   /// The thread's latest message as merged, for lists.
   lastMessage(thread: number): MessageRow | null {
     const r = this.#one(this.#legacySaid ? LEGACY_LAST_MESSAGE : LAST_MESSAGE, thread);
@@ -3569,6 +3575,7 @@ export class Store {
           at: m.at ?? this.now(),
           ...(m.letter !== undefined ? { letter: m.letter } : {}),
           ...(m.change !== undefined ? { change: m.change } : {}),
+          ...(m.requestPromptSuggestion === true ? { requestPromptSuggestion: true } : {}),
           ...(m.suggestion !== undefined ? { suggestion: m.suggestion } : {}),
           ...(m.proposal !== undefined ? { proposal: m.proposal } : {}),
         },
@@ -6151,9 +6158,9 @@ export class Store {
   #insertEntry(e: EntryRow): void {
     const c = entryColumns(e);
     this.#run(
-      "INSERT INTO entries (thread, n, kind, target, ts, author_kind, author, text, attachments, quotes, declared, client, profile, runtime, options, card, at, agent_identity, letter, change, proposal, prompt_suggestion) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO entries (thread, n, kind, target, ts, author_kind, author, text, attachments, quotes, declared, client, profile, runtime, options, card, at, agent_identity, letter, change, proposal, prompt_suggestion, request_prompt_suggestion) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       c.thread, c.n, c.kind, c.target, c.ts, c.author_kind, c.author, c.text, c.attachments, c.quotes, c.declared, c.client, c.profile, c.runtime,
-      c.options, c.card, c.at, c.agent_identity, c.letter, c.change, c.proposal, c.prompt_suggestion,
+      c.options, c.card, c.at, c.agent_identity, c.letter, c.change, c.proposal, c.prompt_suggestion, c.request_prompt_suggestion,
     );
   }
 

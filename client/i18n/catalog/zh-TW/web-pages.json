@@ -2900,7 +2900,7 @@
   "web-pages.experimental.selectionIntent.title": "戳一下",
   "web-pages.experimental.selectionIntent.description": "在對話中選取一段文字後，在引用按鈕旁顯示「戳一下」，由輕量模型讀取上下文直接給出回覆",
   "web-pages.experimental.promptSuggestions.title": "下一則提示詞建議",
-  "web-pages.experimental.promptSuggestions.description": "在聊天輸入框上方顯示建議的下一句話。點選建議，或按 Tab、→ 放入草稿，編輯後傳送。",
+  "web-pages.experimental.promptSuggestions.description": "開啟後，每次傳送訊息時會請模型建議下一句話，產生建議會額外使用 token。點選建議，或按 Tab、→ 填入草稿。",
   "web-pages.experimental.cmdQuote.title": "按住 ⌘/Ctrl 點擊引用文字",
   "web-pages.experimental.cmdQuote.description": "按住 ⌘（Windows/Linux 為 Ctrl）懸停訊息文字時醒目顯示並加上底線，點擊直接加入輸入框引用",
   "web-pages.rowMenu.open": "開啟",

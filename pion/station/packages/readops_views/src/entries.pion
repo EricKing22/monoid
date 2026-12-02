@@ -352,6 +352,9 @@ fn entry_json(r : Map[String, base_codec::Json], letter_log : Bool) -> Array[(St
       Some(c) => v.push(("change", c))
       None => ()
     }
+    if readops_core::num(readops_core::field(r, "request_prompt_suggestion")) == 1.0 {
+      v.push(("requestPromptSuggestion", base_codec::json_bool(true)))
+    }
     match readops_core::field(r, "prompt_suggestion") {
       base_codec::Json::Str(s) => v.push(("suggestion", base_codec::json_str(s)))
       _ => ()
