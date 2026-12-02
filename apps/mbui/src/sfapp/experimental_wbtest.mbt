@@ -76,18 +76,24 @@ test "实验性功能's page: its switches, each off by default and on and off a
     let (t, src) = exp_at("settings-experimental", w, h, platform~)
     let at = "\{w}"
     let kept = fn(id : String) { field(field(src.topic("prefs", {}).get().value, "experimental"), id) is Some(True) }
-    for label in ["对话列表看板视图", "戳一下", "按住 ⌘/Ctrl 点击引用文本"] {
+    let labels = ["对话列表看板视图", "戳一下", "下一条提示词建议", "按住 ⌘/Ctrl 点击引用文本"]
+    for label in labels {
       assert_true(t.query(Switch, label~) is Some(_), msg="\{at}: \{label}")
     }
-    // (those three alone: the new chat page, its composer and the new-chat page are the only ones, no switch of their own)
-    assert_eq(t.all(Switch).length(), 3, msg="\{at}: \{Repr(t.all(Switch).map(fn(n) { n.label }))}")
+    assert_eq(t.all(Switch).length(), labels.length(), msg="\{at}: \{Repr(t.all(Switch).map(fn(n) { n.label }))}")
     assert_true(t.query(Switch, label="试用新对话页") is None, msg="\{at}: no 试用新对话页")
     assert_true(t.query(Switch, label="试用新输入框") is None, msg="\{at}: no 试用新输入框")
-    assert_true(!kept("board") && !kept("selectionIntent") && !kept("cmdQuote"), msg="\{at}: all off by default")
+    assert_true(!kept("board") && !kept("selectionIntent") && !kept("promptSuggestions") && !kept("cmdQuote"), msg="\{at}: all off by default")
     // (but the wide frame's own: the sidebar's edge over what its pane shows by 6, sfdesk/pane_view.mbt's, as
     // station_move_wbtest's move_audit has it)
     let faults = t.audit().filter(fn(f) { !f.contains("ui/src/controls/edge_node.mbt:37, in what was asked for at stillfail/src/sfdesk/pane_view.mbt:") })
     assert_true(faults.is_empty(), msg="\{at}: " + faults.join("\n"))
+    t.click(Switch, label="下一条提示词建议")
+    t.run_for(@ui.move_most_ms)
+    assert_true(kept("promptSuggestions"))
+    t.click(Switch, label="下一条提示词建议")
+    t.run_for(@ui.move_most_ms)
+    assert_false(kept("promptSuggestions"))
     t.click(Switch, label="对话列表看板视图")
     t.run_for(@ui.move_most_ms)
     assert_true(kept("board"), msg="\{at}: 看板 on")
@@ -99,7 +105,7 @@ test "实验性功能's page: its switches, each off by default and on and off a
 
 ///|
 test "settings search finds each experimental switch by its words, on 实验性功能; 外观 no longer has 试用新对话页" {
-  for words in ["对话列表看板视图", "戳一下"] {
+  for words in ["对话列表看板视图", "戳一下", "下一条提示词建议"] {
     let t = settings_search_tester(390.0, 2)
     t.tap_text("搜索设置")
     t.type_text(words)
